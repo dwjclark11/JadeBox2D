@@ -86,6 +86,27 @@ namespace jade::b2d
         b2Shape_EnableSensorEvents(detail::ToC(m_Id), enable);
     }
 
+    std::vector<ShapeId> ShapeRef::GetSensorOverlaps() const
+    {
+        const int capacity = b2Shape_GetSensorCapacity(detail::ToC(m_Id));
+        if (capacity <= 0)
+        {
+            return {};
+        }
+
+        std::vector<b2ShapeId> visitors(static_cast<std::size_t>(capacity));
+        const int count = b2Shape_GetSensorData(detail::ToC(m_Id), visitors.data(), capacity);
+
+        std::vector<ShapeId> result;
+        result.reserve(static_cast<std::size_t>(count));
+        for (int i = 0; i < count; ++i)
+        {
+            result.push_back(detail::FromC(visitors[static_cast<std::size_t>(i)]));
+        }
+
+        return result;
+    }
+
     bool ShapeRef::AreSensorEventsEnabled() const noexcept
     {
         return b2Shape_AreSensorEventsEnabled(detail::ToC(m_Id));

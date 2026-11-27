@@ -1,13 +1,72 @@
 #include "jade/b2d/World.hpp"
 
-#include "Convert.hpp"
+#include "ConvertWorld.hpp"
 
+#include <memory>
+#include <mutex>
 #include <utility>
 
 namespace jade::b2d
 {
+    namespace detail
+    {
+        struct WorldCallbacks
+        {
+            CustomFilterCallback customFilter{};
+            PreSolveCallback preSolve{};
+            PreContinuousCallback preContinuous{};
+        };
+    } // namespace detail
+
     namespace
     {
+        // The trampolines below may run on workers, a throwing callback terminates
+        bool CustomFilterTrampoline(b2ShapeId shapeIdA, b2ShapeId shapeIdB, void* pContext) noexcept
+        {
+            auto* pCallbacks = static_cast<detail::WorldCallbacks*>(pContext);
+            return pCallbacks->customFilter(detail::FromC(shapeIdA), detail::FromC(shapeIdB));
+        }
+
+        void PreSolveTrampoline(b2ShapeId shapeIdA, b2ShapeId shapeIdB, b2Manifold* pManifold, void* pContext) noexcept
+        {
+            auto* pCallbacks = static_cast<detail::WorldCallbacks*>(pContext);
+            Manifold manifold = detail::FromC(*pManifold);
+            pCallbacks->preSolve(detail::FromC(shapeIdA), detail::FromC(shapeIdB), manifold);
+            *pManifold = detail::ToC(manifold);
+        }
+
+        bool PreContinuousTrampoline(b2ShapeId shapeIdA, b2ShapeId shapeIdB, b2Pos point, b2Vec2 normal,
+                                     void* pContext) noexcept
+        {
+            auto* pCallbacks = static_cast<detail::WorldCallbacks*>(pContext);
+            return pCallbacks->preContinuous(detail::FromC(shapeIdA), detail::FromC(shapeIdB), detail::FromC(point),
+                                             detail::FromC(normal));
+        }
+
+        // Box2D 3.2 picks and frees world slots without locking, so both are serialized here
+        std::mutex& WorldSlotMutex()
+        {
+            static std::mutex mutex;
+            return mutex;
+        }
+
+        detail::WorldCallbacks& EnsureCallbacks(std::unique_ptr<detail::WorldCallbacks>& pCallbacks)
+        {
+            if (!pCallbacks)
+            {
+                pCallbacks = std::make_unique<detail::WorldCallbacks>();
+            }
+
+            return *pCallbacks;
+        }
+
+        // Box2D registers both pre-solve callbacks together
+        void RegisterPreSolve(WorldId id, detail::WorldCallbacks& callbacks)
+        {
+            b2World_SetPreSolveCallback(detail::ToC(id), callbacks.preSolve ? &PreSolveTrampoline : nullptr,
+                                        callbacks.preContinuous ? &PreContinuousTrampoline : nullptr, &callbacks);
+        }
+
         void* EnqueueTrampoline(b2TaskCallbackFcn* pTask, void* pTaskContext, void* pUserContext)
         {
             auto* pSystem = static_cast<TaskSystem*>(pUserContext);
@@ -138,12 +197,16 @@ namespace jade::b2d
         return body->Release();
     }
 
+    // Defined here because the callback storage type is incomplete in the header
+    World::World() noexcept = default;
+
     World::World(WorldId id, std::shared_ptr<TaskSystem> pTaskSystem) noexcept : m_pTaskSystem{ std::move(pTaskSystem) }
     {
         m_Id = id;
     }
 
-    World::World(World&& other) noexcept : m_pTaskSystem{ std::move(other.m_pTaskSystem) }
+    World::World(World&& other) noexcept
+        : m_pTaskSystem{ std::move(other.m_pTaskSystem) }, m_pCallbacks{ std::move(other.m_pCallbacks) }
     {
         m_Id = std::exchange(other.m_Id, WorldId{});
     }
@@ -155,6 +218,7 @@ namespace jade::b2d
             Destroy();
             m_Id = std::exchange(other.m_Id, WorldId{});
             m_pTaskSystem = std::move(other.m_pTaskSystem);
+            m_pCallbacks = std::move(other.m_pCallbacks);
         }
 
         return *this;
@@ -196,7 +260,12 @@ namespace jade::b2d
             cDef.userTaskContext = def.taskSystem.get();
         }
 
-        const b2WorldId id = b2CreateWorld(&cDef);
+        b2WorldId id{};
+        {
+            const std::scoped_lock lock{ WorldSlotMutex() };
+            id = b2CreateWorld(&cDef);
+        }
+
         if (B2_IS_NULL(id))
         {
             return std::unexpected{ Error::CreationFailed };
@@ -205,8 +274,52 @@ namespace jade::b2d
         return World{ detail::FromC(id), def.taskSystem };
     }
 
+    void World::SetCustomFilterCallback(CustomFilterCallback callback)
+    {
+        if (!IsValid())
+        {
+            return;
+        }
+
+        detail::WorldCallbacks& callbacks = EnsureCallbacks(m_pCallbacks);
+        callbacks.customFilter = std::move(callback);
+        b2World_SetCustomFilterCallback(detail::ToC(m_Id), callbacks.customFilter ? &CustomFilterTrampoline : nullptr,
+                                        &callbacks);
+    }
+
+    void World::SetPreSolveCallback(PreSolveCallback callback)
+    {
+        if (!IsValid())
+        {
+            return;
+        }
+
+        detail::WorldCallbacks& callbacks = EnsureCallbacks(m_pCallbacks);
+        callbacks.preSolve = std::move(callback);
+        RegisterPreSolve(m_Id, callbacks);
+    }
+
+    void World::SetPreContinuousCallback(PreContinuousCallback callback)
+    {
+        if (!IsValid())
+        {
+            return;
+        }
+
+        detail::WorldCallbacks& callbacks = EnsureCallbacks(m_pCallbacks);
+        callbacks.preContinuous = std::move(callback);
+        RegisterPreSolve(m_Id, callbacks);
+    }
+
     WorldRef World::Release() noexcept
     {
+        if (m_pCallbacks && IsValid())
+        {
+            b2World_SetCustomFilterCallback(detail::ToC(m_Id), nullptr, nullptr);
+            b2World_SetPreSolveCallback(detail::ToC(m_Id), nullptr, nullptr, nullptr);
+        }
+
+        m_pCallbacks.reset();
         return WorldRef{ std::exchange(m_Id, WorldId{}) };
     }
 
@@ -214,9 +327,11 @@ namespace jade::b2d
     {
         if (b2World_IsValid(detail::ToC(m_Id)))
         {
+            const std::scoped_lock lock{ WorldSlotMutex() };
             b2DestroyWorld(detail::ToC(m_Id));
         }
 
         m_Id = WorldId{};
+        m_pCallbacks.reset();
     }
 } // namespace jade::b2d

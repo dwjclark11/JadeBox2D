@@ -76,6 +76,9 @@ namespace jade::b2d
         void EnableHitEvents(bool enable) const noexcept;
         [[nodiscard]] bool AreHitEventsEnabled() const noexcept;
 
+        // Shapes overlapping this sensor after the last step, entries may be destroyed so check IsValid
+        [[nodiscard]] std::vector<ShapeId> GetSensorOverlaps() const;
+
         [[nodiscard]] bool TestPoint(Vec2 worldPoint) const noexcept;
 
         [[nodiscard]] std::optional<Circle> GetCircle() const noexcept;
@@ -106,4 +109,5 @@ namespace jade::b2d
         [[nodiscard]] ShapeRef Release() noexcept;
         void Destroy(bool updateBodyMass = true) noexcept;
     };
+
 } // namespace jade::b2d

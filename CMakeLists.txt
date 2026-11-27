@@ -21,9 +21,12 @@ add_library(jade_b2d STATIC
     src/Defs.cpp
     src/Geometry.cpp
     src/Global.cpp
+    src/Query.cpp
     src/Rot.cpp
     src/Shape.cpp
     src/World.cpp
+    src/WorldEvents.cpp
+    src/WorldQueries.cpp
 )
 
 add_library(jade_b2d::jade_b2d ALIAS jade_b2d)

@@ -23,7 +23,7 @@ find_package(Threads REQUIRED)
 
 file(GLOB JADE_B2D_BOX2D3_SOURCES CONFIGURE_DEPENDS "${box2d3_SOURCE_DIR}/src/*.c")
 
-add_library(jade_b2d_box2d3 STATIC ${JADE_B2D_BOX2D3_SOURCES})
+add_library(jade_b2d_box2d3 STATIC ${JADE_B2D_BOX2D3_SOURCES} )
 
 target_include_directories(jade_b2d_box2d3
     PUBLIC
