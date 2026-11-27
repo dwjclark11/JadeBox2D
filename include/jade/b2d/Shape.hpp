@@ -1,9 +1,12 @@
 #pragma once
 
+#include "jade/b2d/AABB.hpp"
+#include "jade/b2d/Contact.hpp"
 #include "jade/b2d/Enums.hpp"
 #include "jade/b2d/Filter.hpp"
 #include "jade/b2d/Geometry.hpp"
 #include "jade/b2d/Ids.hpp"
+#include "jade/b2d/Query.hpp"
 #include "jade/b2d/ShapeDef.hpp"
 #include "jade/b2d/Vec2.hpp"
 
@@ -81,6 +84,32 @@ namespace jade::b2d
         [[nodiscard]] std::vector<ShapeId> GetSensorOverlaps() const;
 
         [[nodiscard]] bool TestPoint(Vec2 worldPoint) const noexcept;
+
+        // Casts against this shape only, invalid input reports no hit
+        [[nodiscard]] CastOutput CastRay(Vec2 origin, Vec2 translation) const noexcept;
+        [[nodiscard]] Vec2 GetClosestPoint(Vec2 worldTarget) const noexcept;
+        [[nodiscard]] AABB GetBounds() const noexcept;
+        [[nodiscard]] MassData ComputeMassData() const noexcept;
+
+        // Touching contacts only, empty for sensors and during Step
+        [[nodiscard]] std::vector<ContactData> GetContacts() const;
+
+        [[nodiscard]] SurfaceMaterial GetSurfaceMaterial() const noexcept;
+        // Returns false and changes nothing when the material is invalid
+        bool SetSurfaceMaterial(const SurfaceMaterial& material) const noexcept;
+        [[nodiscard]] std::uint64_t GetUserMaterial() const noexcept;
+        void SetUserMaterial(std::uint64_t material) const noexcept;
+
+        // Applies air drag and lift from a wind velocity, circles, capsules and polygons on dynamic bodies only
+        void ApplyWind(Vec2 wind, float drag, float lift, bool wake = true) const noexcept;
+
+        // Replaces the geometry, the shape type changes to match, returns false for invalid geometry
+        // Does nothing during Step, call UpdateMassFromShapes on the body afterwards if mass matters
+        bool SetGeometry(const Circle& circle) const noexcept;
+        bool SetGeometry(const Capsule& capsule) const noexcept;
+        bool SetGeometry(const Segment& segment) const noexcept;
+        bool SetGeometry(const Polygon& polygon) const noexcept;
+        bool SetGeometry(const ChainSegment& chainSegment) const noexcept;
 
         [[nodiscard]] std::optional<Circle> GetCircle() const noexcept;
         [[nodiscard]] std::optional<Capsule> GetCapsule() const noexcept;

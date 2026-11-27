@@ -7,6 +7,7 @@ project(JadeBox2D
 )
 
 option(JADE_B2D_BUILD_TESTS "Build the jade_b2d tests" ${PROJECT_IS_TOP_LEVEL})
+option(JADE_B2D_BUILD_EXAMPLES "Build the jade_b2d examples" ${PROJECT_IS_TOP_LEVEL})
 option(JADE_B2D_INSTALL "Generate install rules" ${PROJECT_IS_TOP_LEVEL})
 option(JADE_B2D_WARNINGS_AS_ERRORS "Treat jade_b2d warnings as errors" OFF)
 option(JADE_B2D_BOX2D_DISABLE_SIMD "Disable Box2D SIMD math" OFF)
@@ -18,7 +19,10 @@ include(Box2D3)
 
 add_library(jade_b2d STATIC
     src/Body.cpp
+    src/BodyExtras.cpp
     src/Chain.cpp
+    src/Contact.cpp
+    src/DebugDraw.cpp
     src/Defs.cpp
     src/Explosion.cpp
     src/Geometry.cpp
@@ -26,14 +30,17 @@ add_library(jade_b2d STATIC
     src/Joint.cpp
     src/JointDef.cpp
     src/JointTypes.cpp
+    src/Math.cpp
     src/Mover.cpp
     src/Query.cpp
     src/Rot.cpp
     src/Shape.cpp
+    src/ShapeExtras.cpp
     src/World.cpp
     src/WorldEvents.cpp
     src/WorldJoints.cpp
     src/WorldQueries.cpp
+    src/WorldTuning.cpp
 )
 
 add_library(jade_b2d::jade_b2d ALIAS jade_b2d)
@@ -67,6 +74,10 @@ jade_b2d_apply_deterministic_flags(jade_b2d)
 if(JADE_B2D_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+endif()
+
+if(JADE_B2D_BUILD_EXAMPLES)
+    add_subdirectory(examples)
 endif()
 
 if(JADE_B2D_INSTALL)

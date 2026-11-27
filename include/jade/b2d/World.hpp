@@ -1,8 +1,10 @@
 #pragma once
 
+#include "jade/b2d/AABB.hpp"
 #include "jade/b2d/Body.hpp"
 #include "jade/b2d/BodyDef.hpp"
 #include "jade/b2d/Callbacks.hpp"
+#include "jade/b2d/DebugDraw.hpp"
 #include "jade/b2d/Error.hpp"
 #include "jade/b2d/Events.hpp"
 #include "jade/b2d/Explosion.hpp"
@@ -36,6 +38,54 @@ namespace jade::b2d
         // Tasks enqueued during the last step
         int taskCount{ 0 };
     };
+
+    // Contact solver softness, applied to all contacts
+    struct ContactTuning
+    {
+        // Stiffness in cycles per second
+        float hertz{ 30.0f };
+        float dampingRatio{ 10.0f };
+        // Cap on overlap recovery speed (m/s)
+        float pushSpeed{ 3.0f };
+
+        [[nodiscard]] constexpr bool operator==(const ContactTuning&) const noexcept = default;
+    };
+
+    // Times of the last step in milliseconds
+    struct Profile
+    {
+        float step{ 0.0f };
+        float pairs{ 0.0f };
+        float collide{ 0.0f };
+        float solve{ 0.0f };
+        float solverSetup{ 0.0f };
+        float constraints{ 0.0f };
+        float prepareConstraints{ 0.0f };
+        float integrateVelocities{ 0.0f };
+        float warmStart{ 0.0f };
+        float solveImpulses{ 0.0f };
+        float integratePositions{ 0.0f };
+        float relaxImpulses{ 0.0f };
+        float restitution{ 0.0f };
+        float storeImpulses{ 0.0f };
+        float splitIslands{ 0.0f };
+        float transforms{ 0.0f };
+        float sensorHits{ 0.0f };
+        float jointEvents{ 0.0f };
+        float hitEvents{ 0.0f };
+        float refit{ 0.0f };
+        float bullets{ 0.0f };
+        float sleepIslands{ 0.0f };
+        float sensors{ 0.0f };
+
+        [[nodiscard]] constexpr bool operator==(const Profile&) const noexcept = default;
+    };
+
+    // Mixes the friction or restitution of two touching shapes, return the mixed value
+    // Called from worker threads during Step with no context, so it must be thread safe, must not throw
+    // and must not touch the world or other mutable state
+    using MixingCallback = float(float valueA, std::uint64_t userMaterialIdA, float valueB,
+                                 std::uint64_t userMaterialIdB) noexcept;
 
     class WorldRef
     {
@@ -72,6 +122,39 @@ namespace jade::b2d
 
         [[nodiscard]] int GetAwakeBodyCount() const noexcept;
         [[nodiscard]] int GetWorkerCount() const noexcept;
+        // Clamped to [1, 32], with a custom TaskSystem keep it at or below the threads you can run
+        void SetWorkerCount(int count) const noexcept;
+
+        // Tuning setters ignore negative or invalid values and do nothing during Step
+        [[nodiscard]] ContactTuning GetContactTuning() const noexcept;
+        void SetContactTuning(const ContactTuning& tuning) const noexcept;
+        [[nodiscard]] float GetContactRecycleDistance() const noexcept;
+        void SetContactRecycleDistance(float distance) const noexcept;
+        [[nodiscard]] int GetRestitutionIterations() const noexcept;
+        void SetRestitutionIterations(int iterations) const noexcept;
+        [[nodiscard]] bool IsRestitutionPropagationEnabled() const noexcept;
+        void EnableRestitutionPropagation(bool enable) const noexcept;
+        [[nodiscard]] bool IsWarmStartingEnabled() const noexcept;
+        void EnableWarmStarting(bool enable) const noexcept;
+        // Testing aid, forces the SSE2 contact solver even when AVX2 is available
+        void EnableSse2Fallback(bool enable) const noexcept;
+
+        // Null restores the Box2D default mixing, set from the main thread and never during Step
+        void SetFrictionCallback(MixingCallback* pCallback) const noexcept;
+        void SetRestitutionCallback(MixingCallback* pCallback) const noexcept;
+
+        // Union of all shape bounds
+        [[nodiscard]] AABB GetBounds() const noexcept;
+        [[nodiscard]] Profile GetProfile() const noexcept;
+        // Largest sizes seen so far, feed it back into WorldDef::capacity to avoid allocations
+        [[nodiscard]] Capacity GetMaxCapacity() const noexcept;
+        // For testing and benchmarks
+        void RebuildStaticTree() const noexcept;
+        // Writes box2d_memory.txt into the current directory
+        void DumpMemoryStats() const noexcept;
+
+        // Draws through the callbacks, must not run during Step
+        void Draw(DebugDraw& draw, const DebugDrawOptions& options = {}) const noexcept;
         [[nodiscard]] WorldCounters GetCounters() const noexcept;
         [[nodiscard]] std::uint64_t GetStateHash() const noexcept;
 
@@ -143,6 +226,7 @@ namespace jade::b2d
         void CollideMover(const Capsule& mover, const QueryFilter& filter, PlaneCallback callback) const noexcept;
 
         [[nodiscard]] constexpr bool operator==(const WorldRef&) const noexcept = default;
+
 
     protected:
         WorldId m_Id{};

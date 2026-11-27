@@ -1,0 +1,8 @@
+foreach(example HelloWorld CharacterMover DebugDrawText)
+    add_executable(jade_b2d_example_${example} ${example}.cpp)
+    target_link_libraries(jade_b2d_example_${example} PRIVATE jade_b2d)
+    jade_b2d_apply_deterministic_flags(jade_b2d_example_${example})
+    if(JADE_B2D_BUILD_TESTS)
+        add_test(NAME jade_b2d_example_${example} COMMAND jade_b2d_example_${example})
+    endif()
+endforeach()

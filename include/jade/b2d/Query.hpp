@@ -23,6 +23,18 @@ namespace jade::b2d
         bool hit{ false };
     };
 
+    // Result of casting a ray against one shape
+    struct CastOutput
+    {
+        Vec2 normal{};
+        Vec2 point{};
+        float fraction{ 0.0f };
+        int iterations{ 0 };
+        bool hit{ false };
+
+        [[nodiscard]] constexpr bool operator==(const CastOutput&) const noexcept = default;
+    };
+
     // One hit passed to a cast callback
     struct CastHit
     {

@@ -133,12 +133,34 @@ namespace jade::b2d
         [[nodiscard]] int GetJointCount() const noexcept;
         [[nodiscard]] std::vector<JointRef> GetJoints() const;
 
+        // Touching contacts only, empty during Step
+        [[nodiscard]] std::vector<ContactData> GetContacts() const;
+        // Sets the flag on every shape of the body, shapes created later use their own def
+        void EnableContactEvents(bool enable) const noexcept;
+        void EnableHitEvents(bool enable) const noexcept;
+        [[nodiscard]] bool IsContactRecyclingEnabled() const noexcept;
+        void EnableContactRecycling(bool enable) const noexcept;
+
+        // Distance from the shapes to the center of mass
+        [[nodiscard]] float GetMinExtent() const noexcept;
+        [[nodiscard]] float GetMaxExtent() const noexcept;
+        // Conservative distance from the shapes to the body origin
+        [[nodiscard]] float GetMaxExtentFromOrigin() const noexcept;
+
+        // Continuous collision safety factor, negative or invalid values are ignored
+        [[nodiscard]] float GetSafetyFactor() const noexcept;
+        void SetSafetyFactor(float safetyFactor) const noexcept;
+
+        // Sets velocities to reach the target in timeStep, for kinematic bodies, invalid input is ignored
+        void SetTargetTransform(const Transform& target, float timeStep, bool wake = true) const noexcept;
+        // Wakes bodies touching this one, also works for static bodies
+        void WakeTouching() const noexcept;
+
         [[nodiscard]] Result<Shape> CreateOwnedShape(const ShapeDef& def, const Circle& geometry) const;
         [[nodiscard]] Result<Shape> CreateOwnedShape(const ShapeDef& def, const Capsule& geometry) const;
         [[nodiscard]] Result<Shape> CreateOwnedShape(const ShapeDef& def, const Segment& geometry) const;
         [[nodiscard]] Result<Shape> CreateOwnedShape(const ShapeDef& def, const Polygon& geometry) const;
-
-         // Standalone one sided segment, not part of a chain
+        // Standalone one sided segment, not part of a chain
         [[nodiscard]] Result<Shape> CreateOwnedShape(const ShapeDef& def, const ChainSegment& geometry) const;
 
         [[nodiscard]] Result<ShapeRef> CreateShape(const ShapeDef& def, const Circle& geometry) const;
@@ -154,6 +176,7 @@ namespace jade::b2d
         void Destroy() const noexcept;
 
         [[nodiscard]] constexpr bool operator==(const BodyRef&) const noexcept = default;
+
 
     protected:
         BodyId m_Id{};
