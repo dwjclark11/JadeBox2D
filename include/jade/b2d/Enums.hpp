@@ -17,4 +17,17 @@ namespace jade::b2d
         Polygon = 3,
         ChainSegment = 4
     };
+
+    enum class JointType : int
+    {
+        Distance = 0,
+        Filter = 1,
+        Motor = 2,
+        Mover = 3,
+        Pogo = 4,
+        Prismatic = 5,
+        Revolute = 6,
+        Weld = 7,
+        Wheel = 8
+    };
 } // namespace jade::b2d

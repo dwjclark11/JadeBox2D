@@ -38,6 +38,18 @@ namespace jade::b2d
         [[nodiscard]] constexpr bool operator==(const Segment&) const noexcept = default;
     };
 
+    // One sided line segment with ghost points on each end to avoid ghost collisions
+    struct ChainSegment
+    {
+        // Point before segment.point1
+        Vec2 ghost1{};
+        Segment segment{};
+        // Point after segment.point2
+        Vec2 ghost2{};
+
+        [[nodiscard]] constexpr bool operator==(const ChainSegment&) const noexcept = default;
+    };
+
     struct MassData
     {
         float mass{ 0.0f };

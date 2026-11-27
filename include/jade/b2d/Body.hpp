@@ -2,10 +2,12 @@
 
 #include "jade/b2d/AABB.hpp"
 #include "jade/b2d/BodyDef.hpp"
+#include "jade/b2d/Chain.hpp"
 #include "jade/b2d/Enums.hpp"
 #include "jade/b2d/Error.hpp"
 #include "jade/b2d/Geometry.hpp"
 #include "jade/b2d/Ids.hpp"
+#include "jade/b2d/Joint.hpp"
 #include "jade/b2d/Rot.hpp"
 #include "jade/b2d/Shape.hpp"
 #include "jade/b2d/ShapeDef.hpp"
@@ -128,15 +130,26 @@ namespace jade::b2d
         [[nodiscard]] std::vector<ShapeRef> GetShapes() const;
         [[nodiscard]] AABB ComputeBounds() const noexcept;
 
+        [[nodiscard]] int GetJointCount() const noexcept;
+        [[nodiscard]] std::vector<JointRef> GetJoints() const;
+
         [[nodiscard]] Result<Shape> CreateOwnedShape(const ShapeDef& def, const Circle& geometry) const;
         [[nodiscard]] Result<Shape> CreateOwnedShape(const ShapeDef& def, const Capsule& geometry) const;
         [[nodiscard]] Result<Shape> CreateOwnedShape(const ShapeDef& def, const Segment& geometry) const;
         [[nodiscard]] Result<Shape> CreateOwnedShape(const ShapeDef& def, const Polygon& geometry) const;
 
+         // Standalone one sided segment, not part of a chain
+        [[nodiscard]] Result<Shape> CreateOwnedShape(const ShapeDef& def, const ChainSegment& geometry) const;
+
         [[nodiscard]] Result<ShapeRef> CreateShape(const ShapeDef& def, const Circle& geometry) const;
         [[nodiscard]] Result<ShapeRef> CreateShape(const ShapeDef& def, const Capsule& geometry) const;
         [[nodiscard]] Result<ShapeRef> CreateShape(const ShapeDef& def, const Segment& geometry) const;
         [[nodiscard]] Result<ShapeRef> CreateShape(const ShapeDef& def, const Polygon& geometry) const;
+        [[nodiscard]] Result<ShapeRef> CreateShape(const ShapeDef& def, const ChainSegment& geometry) const;
+
+        // Chains are for static terrain, they create one segment shape per edge
+        [[nodiscard]] Result<Chain> CreateOwnedChain(const ChainDef& def) const;
+        [[nodiscard]] Result<ChainRef> CreateChain(const ChainDef& def) const;
 
         void Destroy() const noexcept;
 

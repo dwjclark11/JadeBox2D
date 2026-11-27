@@ -5,7 +5,11 @@
 #include "jade/b2d/Callbacks.hpp"
 #include "jade/b2d/Error.hpp"
 #include "jade/b2d/Events.hpp"
+#include "jade/b2d/Explosion.hpp"
 #include "jade/b2d/Ids.hpp"
+#include "jade/b2d/Joint.hpp"
+#include "jade/b2d/JointDef.hpp"
+#include "jade/b2d/Mover.hpp"
 #include "jade/b2d/Query.hpp"
 #include "jade/b2d/TaskSystem.hpp"
 #include "jade/b2d/Vec2.hpp"
@@ -93,6 +97,31 @@ namespace jade::b2d
         [[nodiscard]] BodyEvents GetBodyEvents() const noexcept;
         [[nodiscard]] SensorEvents GetSensorEvents() const noexcept;
         [[nodiscard]] ContactEvents GetContactEvents() const noexcept;
+        [[nodiscard]] JointEvents GetJointEvents() const noexcept;
+
+        // Joints need two valid, different bodies of this world, creation must not run during Step
+        [[nodiscard]] Result<DistanceJointRef> CreateJoint(const DistanceJointDef& def) const;
+        [[nodiscard]] Result<FilterJointRef> CreateJoint(const FilterJointDef& def) const;
+        [[nodiscard]] Result<MotorJointRef> CreateJoint(const MotorJointDef& def) const;
+        [[nodiscard]] Result<MoverJointRef> CreateJoint(const MoverJointDef& def) const;
+        [[nodiscard]] Result<PogoJointRef> CreateJoint(const PogoJointDef& def) const;
+        [[nodiscard]] Result<PrismaticJointRef> CreateJoint(const PrismaticJointDef& def) const;
+        [[nodiscard]] Result<RevoluteJointRef> CreateJoint(const RevoluteJointDef& def) const;
+        [[nodiscard]] Result<WeldJointRef> CreateJoint(const WeldJointDef& def) const;
+        [[nodiscard]] Result<WheelJointRef> CreateJoint(const WheelJointDef& def) const;
+
+        [[nodiscard]] Result<DistanceJoint> CreateOwnedJoint(const DistanceJointDef& def) const;
+        [[nodiscard]] Result<FilterJoint> CreateOwnedJoint(const FilterJointDef& def) const;
+        [[nodiscard]] Result<MotorJoint> CreateOwnedJoint(const MotorJointDef& def) const;
+        [[nodiscard]] Result<MoverJoint> CreateOwnedJoint(const MoverJointDef& def) const;
+        [[nodiscard]] Result<PogoJoint> CreateOwnedJoint(const PogoJointDef& def) const;
+        [[nodiscard]] Result<PrismaticJoint> CreateOwnedJoint(const PrismaticJointDef& def) const;
+        [[nodiscard]] Result<RevoluteJoint> CreateOwnedJoint(const RevoluteJointDef& def) const;
+        [[nodiscard]] Result<WeldJoint> CreateOwnedJoint(const WeldJointDef& def) const;
+        [[nodiscard]] Result<WheelJoint> CreateOwnedJoint(const WheelJointDef& def) const;
+
+        // Applies an impulse to nearby dynamic bodies, must not run during Step
+        void Explode(const ExplosionDef& def) const noexcept;
 
         // Queries must not run during Step or inside a world callback
         // Shapes whose bounds overlap the box, so results are approximate
@@ -106,6 +135,12 @@ namespace jade::b2d
         [[nodiscard]] RayResult CastRayClosest(Vec2 origin, Vec2 translation, const QueryFilter& filter) const noexcept;
         TreeStats CastShape(const ShapeProxy& proxy, Vec2 translation, const QueryFilter& filter,
                             CastCallback callback) const noexcept;
+
+        // Character mover queries use a world space capsule with a radius above twice the linear slop
+        // Returns the fraction of the translation the mover can travel, 1 means no hit
+        [[nodiscard]] float CastMover(const Capsule& mover, Vec2 translation, const QueryFilter& filter) const noexcept;
+        // Gathers collision planes for SolvePlanes, planes are in world space
+        void CollideMover(const Capsule& mover, const QueryFilter& filter, PlaneCallback callback) const noexcept;
 
         [[nodiscard]] constexpr bool operator==(const WorldRef&) const noexcept = default;
 

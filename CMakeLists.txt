@@ -18,14 +18,21 @@ include(Box2D3)
 
 add_library(jade_b2d STATIC
     src/Body.cpp
+    src/Chain.cpp
     src/Defs.cpp
+    src/Explosion.cpp
     src/Geometry.cpp
     src/Global.cpp
+    src/Joint.cpp
+    src/JointDef.cpp
+    src/JointTypes.cpp
+    src/Mover.cpp
     src/Query.cpp
     src/Rot.cpp
     src/Shape.cpp
     src/World.cpp
     src/WorldEvents.cpp
+    src/WorldJoints.cpp
     src/WorldQueries.cpp
 )
 

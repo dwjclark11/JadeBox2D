@@ -63,6 +63,13 @@ namespace jade::b2d
         bool fellAsleep{ false };
     };
 
+    // A joint went over its force or torque threshold
+    struct JointEvent
+    {
+        JointId jointId{};
+        void* userData{ nullptr };
+    };
+
     // The spans below point into world memory, valid until the next Step or world change
     struct ContactEvents
     {
@@ -82,4 +89,9 @@ namespace jade::b2d
         std::span<const BodyMoveEvent> move{};
     };
 
+    // Only awake joints with a threshold set below their force or torque report
+    struct JointEvents
+    {
+        std::span<const JointEvent> events{};
+    };
 } // namespace jade::b2d

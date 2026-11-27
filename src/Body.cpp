@@ -1,6 +1,8 @@
 #include "jade/b2d/Body.hpp"
 
 #include "Convert.hpp"
+#include "ConvertChain.hpp"
+#include "ConvertJoint.hpp"
 
 #include <utility>
 
@@ -353,6 +355,27 @@ namespace jade::b2d
         return detail::FromC(b2Body_ComputeBounds(detail::ToC(m_Id)));
     }
 
+    int BodyRef::GetJointCount() const noexcept
+    {
+        return b2Body_GetJointCount(detail::ToC(m_Id));
+    }
+
+    std::vector<JointRef> BodyRef::GetJoints() const
+    {
+        const int count = b2Body_GetJointCount(detail::ToC(m_Id));
+        std::vector<b2JointId> raw(static_cast<std::size_t>(count));
+        const int written = b2Body_GetJoints(detail::ToC(m_Id), raw.data(), count);
+
+        std::vector<JointRef> joints;
+        joints.reserve(static_cast<std::size_t>(written));
+        for (int i = 0; i < written; ++i)
+        {
+            joints.emplace_back(detail::FromC(raw[static_cast<std::size_t>(i)]));
+        }
+
+        return joints;
+    }
+
     Result<Shape> BodyRef::CreateOwnedShape(const ShapeDef& def, const Circle& geometry) const
     {
         return CreateOwnedShapeImpl(m_Id, def, geometry, &b2CreateCircleShape);
@@ -373,6 +396,11 @@ namespace jade::b2d
         return CreateOwnedShapeImpl(m_Id, def, geometry, &b2CreatePolygonShape);
     }
 
+    Result<Shape> BodyRef::CreateOwnedShape(const ShapeDef& def, const ChainSegment& geometry) const
+    {
+        return CreateOwnedShapeImpl(m_Id, def, geometry, &b2CreateChainSegmentShape);
+    }
+
     Result<ShapeRef> BodyRef::CreateShape(const ShapeDef& def, const Circle& geometry) const
     {
         return CreateShapeImpl(m_Id, def, geometry, &b2CreateCircleShape);
@@ -391,6 +419,11 @@ namespace jade::b2d
     Result<ShapeRef> BodyRef::CreateShape(const ShapeDef& def, const Polygon& geometry) const
     {
         return CreateShapeImpl(m_Id, def, geometry, &b2CreatePolygonShape);
+    }
+
+    Result<ShapeRef> BodyRef::CreateShape(const ShapeDef& def, const ChainSegment& geometry) const
+    {
+        return CreateShapeImpl(m_Id, def, geometry, &b2CreateChainSegmentShape);
     }
 
     void BodyRef::Destroy() const noexcept

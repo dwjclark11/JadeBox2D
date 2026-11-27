@@ -1,6 +1,7 @@
 #include "jade/b2d/Shape.hpp"
 
 #include "Convert.hpp"
+#include "ConvertChain.hpp"
 
 #include <utility>
 
@@ -185,6 +186,21 @@ namespace jade::b2d
         }
 
         return detail::FromC(b2Shape_GetPolygon(detail::ToC(m_Id)));
+    }
+
+    std::optional<ChainSegment> ShapeRef::GetChainSegment() const noexcept
+    {
+        if (GetType() != ShapeType::ChainSegment)
+        {
+            return std::nullopt;
+        }
+
+        return detail::FromC(b2Shape_GetChainSegment(detail::ToC(m_Id)));
+    }
+
+    ChainId ShapeRef::GetParentChain() const noexcept
+    {
+        return detail::FromC(b2Shape_GetParentChain(detail::ToC(m_Id)));
     }
 
     void ShapeRef::Destroy(bool updateBodyMass) const noexcept

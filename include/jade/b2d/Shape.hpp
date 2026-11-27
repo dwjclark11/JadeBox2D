@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 namespace jade::b2d
 {
@@ -85,6 +86,10 @@ namespace jade::b2d
         [[nodiscard]] std::optional<Capsule> GetCapsule() const noexcept;
         [[nodiscard]] std::optional<Segment> GetSegment() const noexcept;
         [[nodiscard]] std::optional<Polygon> GetPolygon() const noexcept;
+        [[nodiscard]] std::optional<ChainSegment> GetChainSegment() const noexcept;
+
+        // Null unless this shape is a segment of a chain
+        [[nodiscard]] ChainId GetParentChain() const noexcept;
 
         void Destroy(bool updateBodyMass = true) const noexcept;
 

@@ -42,11 +42,14 @@ set_target_properties(jade_b2d_box2d242 PROPERTIES CXX_STANDARD 17 CXX_STANDARD_
 add_executable(jade_b2d_tests_api
     Api/BodyTests.cpp
     Api/CallbackTests.cpp
+    Api/ChainTests.cpp
     Api/EventTests.cpp
     Api/FunctionRefTests.cpp
     Api/IdTests.cpp
     Api/IsolationTests.cpp
+    Api/JointTests.cpp
     Api/MathTests.cpp
+    Api/MoverTests.cpp
     Api/QueryTests.cpp
     Api/ShapeTests.cpp
     Api/TaskSystemTests.cpp
@@ -59,6 +62,7 @@ target_link_libraries(jade_b2d_tests_api PRIVATE jade_b2d jade_b2d_doctest Threa
 add_executable(jade_b2d_tests_raw
     Raw/DefaultsTests.cpp
     Raw/EventQueryParityTests.cpp
+    Raw/JointMoverParityTests.cpp
     Raw/ParityTests.cpp
     $<TARGET_OBJECTS:jade_b2d_test_main>
 )
