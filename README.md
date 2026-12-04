@@ -386,5 +386,5 @@ JadeBox2D builds on these projects, which CMake downloads at configure time and 
 
 - [Box2D](https://github.com/erincatto/box2d) 3.2.0, MIT, Copyright Erin Catto.
 - [Box2D](https://github.com/erincatto/box2d) 2.4.2, MIT, Copyright Erin Catto. Only used by the coexistence test.
-- [doctest](https://github.com/doctest/doctest), MIT, Copyright Viktor Kirilov. Only used by the tests
+- [doctest](https://github.com/doctest/doctest) MIT, Copyright Viktor Kirilov. Only used by the tests
 
