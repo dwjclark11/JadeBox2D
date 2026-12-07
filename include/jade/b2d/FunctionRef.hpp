@@ -1,6 +1,9 @@
 #pragma once
 #include <type_traits>
 #include <concepts>
+#include <functional>
+#include <utility>
+#include <memory>
 
 namespace jade::b2d
 {
